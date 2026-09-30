@@ -40,11 +40,13 @@ $env:KEY_PASSWORD = "..."
 Same-signer check:
 
 ```bash
-keytool -printcert -jarfile app/build/outputs/apk/debug/app-debug.apk   | grep SHA256
-keytool -printcert -jarfile app/build/outputs/apk/release/app-release.apk | grep SHA256
+bt=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)
+"$ANDROID_HOME/build-tools/$bt/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk   | grep "SHA-256 digest"
+"$ANDROID_HOME/build-tools/$bt/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep "SHA-256 digest"
 ```
 
-Both lines must be identical.
+Use `apksigner`, not `keytool -printcert -jarfile`: the APKs are signed with the
+v2 scheme only, which keytool cannot read. Both digests must be identical.
 
 **Never commit the keystore or passwords.** The keystore lives in CI secrets only.
 
@@ -79,7 +81,9 @@ of each other. Set the secrets once and the signature stays stable.
 
 ```bash
 sha256sum -c SHA256SUMS
-keytool -printcert -jarfile BleDroid-release.apk | grep SHA256
+bt=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)
+"$ANDROID_HOME/build-tools/$bt/apksigner" verify --print-certs BleDroid-release.apk | grep "SHA-256 digest"
 ```
 
-Compare the SHA256 fingerprint against the one printed in the workflow run summary.
+Compare the certificate SHA-256 digest with the value printed by the
+`Verify debug and release share one signer` step of the workflow run.
